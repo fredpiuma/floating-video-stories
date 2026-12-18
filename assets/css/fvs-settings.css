@@ -118,6 +118,28 @@
     height: 16px;
 }
 
+/* Miniaturas de formato e de cantos nos botões */
+.fvs-ico {
+    display: inline-block;
+    box-sizing: border-box;
+    border: 2px solid currentColor;
+}
+
+.fvs-ico--circle { width: 16px; height: 16px; border-radius: 50%; }
+.fvs-ico--vertical { width: 12px; height: 17px; border-radius: 3px; }
+.fvs-ico--horizontal { width: 17px; height: 12px; border-radius: 3px; }
+.fvs-ico--square,
+.fvs-ico--soft,
+.fvs-ico--bold { width: 16px; height: 16px; }
+.fvs-ico--square { border-radius: 0; }
+.fvs-ico--soft { border-radius: 3px; }
+.fvs-ico--bold { border-radius: 7px; }
+
+.fvs-row[hidden],
+.fvs-choice[hidden] {
+    display: none;
+}
+
 /* ===== Prévia ===== */
 
 .fvs-preview {

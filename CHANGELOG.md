@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.6.0] - 2026-12-18
+
+- Novo **formato da bolha**, escolhido separadamente no computador e no celular em **Configurações › Floating Video Stories**:
+  - **circular** (o padrão, igual às versões anteriores);
+  - **vertical**, nas proporções 3:4, 4:5 ou 9:16;
+  - **horizontal**, nas proporções 4:3, 5:4 ou 16:9.
+- Nos formatos vertical e horizontal dá para escolher os **cantos**: retos, arredondados suaves ou arredondados expressivos.
+- O campo de tamanho agora é o **lado maior** da bolha (no círculo continua sendo o diâmetro).
+- A **prévia ao vivo** mostra formato, proporção e cantos na hora; o botão **Restaurar padrão** também volta o formato para circular.
+- O X de fechar acompanha o lado menor da bolha e continua com no mínimo 24px.
+- **Nada muda para quem não alterar as configurações:** a bolha segue circular, com o mesmo tamanho.
+
 ## [1.5.0] - 2026-11-25
 
 - Nova página **Configurações › Floating Video Stories** (também acessível pelo link "Configurações" na lista de plugins), para escolher **separadamente no computador e no celular**:

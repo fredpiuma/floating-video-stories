@@ -72,7 +72,7 @@ Nada a fazer: o vídeo principal antigo aparece como o primeiro vídeo da lista,
 
 ## ⚙️ Configurações
 
-Em **Configurações › Floating Video Stories** (ou no link **Configurações** da linha do plugin, em Plugins) você define onde a bolha aparece e o tamanho dela. Só administradores (permissão `manage_options`) acessam a página.
+Em **Configurações › Floating Video Stories** (ou no link **Configurações** da linha do plugin, em Plugins) você define onde a bolha aparece, o formato e o tamanho dela. Só administradores (permissão `manage_options`) acessam a página.
 
 Há duas colunas, **Desktop** e **Mobile**, cada uma com uma prévia aproximada que acompanha os campos:
 
@@ -82,7 +82,10 @@ Há duas colunas, **Desktop** e **Mobile**, cada uma com uma prévia aproximada 
 | **Distância da lateral** | Afastamento da borda escolhida, em px ou % da largura da tela |
 | **Medir a partir de** | Se a distância vertical conta a partir do topo ou da base da tela |
 | **Distância vertical** | Em px, % da altura ou % da largura da tela |
-| **Diâmetro** | Tamanho da bolha, em px (40–240) ou % da largura da tela (10–50) |
+| **Formato** | Circular, vertical ou horizontal |
+| **Proporção** | Vertical: 3:4, 4:5 ou 9:16. Horizontal: 4:3, 5:4 ou 16:9 |
+| **Cantos** | Retos, suaves ou expressivos (só nos formatos vertical e horizontal) |
+| **Lado maior** | Tamanho da bolha, em px (40–240) ou % da largura da tela (10–50). No círculo é o diâmetro; nos demais, a altura (vertical) ou a largura (horizontal) |
 | **Restaurar padrão** | Preenche os campos do dispositivo com os valores originais (ainda é preciso salvar) |
 
 Na seção **Avançado**:

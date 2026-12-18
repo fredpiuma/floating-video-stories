@@ -46,7 +46,11 @@
  * que define left/right, top/bottom, z-index e as variáveis abaixo, para desktop e mobile.
  */
 .fvs-bubble-wrapper {
-    --fvs-size: 90px;
+    --fvs-size: 90px; /* lado maior da bolha */
+    --fvs-w: 90px;
+    --fvs-h: 90px;
+    --fvs-min: 90px; /* lado menor: base do X e dos cantos */
+    --fvs-radius: 50%;
     --fvs-dir: -1; /* -1: bolha à esquerda; 1: à direita */
     --fvs-close: 30px;
     --fvs-close-offset: -10px;
@@ -62,9 +66,9 @@
 .fvs-bubble {
     position: relative;
     display: block;
-    width: var(--fvs-size);
-    height: var(--fvs-size);
-    border-radius: 50%;
+    width: var(--fvs-w);
+    height: var(--fvs-h);
+    border-radius: var(--fvs-radius);
     overflow: hidden;
     cursor: pointer;
     box-shadow: 0 0 10px rgba(0, 0, 0, .3);

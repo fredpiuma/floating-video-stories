@@ -254,12 +254,25 @@ function fvs_build_device_bubble_css(array $s, $device)
     $y    = fvs_css_number($s[$device . '_offset_y']) . fvs_css_unit($s[$device . '_offset_y_unit']);
     $size = fvs_css_number($s[$device . '_size']) . fvs_css_unit($s[$device . '_size_unit']);
 
-    // Proporção do X em relação à bolha: a mesma das versões anteriores em cada dispositivo.
-    $close  = 'mobile' === $device ? 'var(--fvs-size) * 7 / 27' : 'var(--fvs-size) / 3';
-    $offset = 'mobile' === $device ? 'var(--fvs-size) * -2 / 27' : 'var(--fvs-size) / -9';
+    // Largura e altura: o lado maior vale o tamanho; o menor segue a proporção (círculo: quadrado, raio 50%).
+    $shape  = $s[$device . '_shape'];
+    $ratio  = 'circle' === $shape ? array(1, 1) : array_map('intval', explode(':', $s[$device . '_ratio']));
+    $rw     = max(1, $ratio[0]);
+    $rh     = max(1, $ratio[1]);
+    $minor  = round(min($rw, $rh) / max($rw, $rh), 4);
+    $width  = $rw >= $rh ? '1' : (string) $minor;
+    $height = $rh >= $rw ? '1' : (string) $minor;
+    $factors = fvs_corner_factors();
+    $radius  = 'circle' === $shape ? '50%' : 'calc(var(--fvs-min) * ' . $factors[$s[$device . '_corners']] . ')';
+
+    // Proporção do X em relação ao lado menor da bolha: a mesma das versões anteriores em cada dispositivo.
+    $close  = 'mobile' === $device ? 'var(--fvs-min) * 7 / 27' : 'var(--fvs-min) / 3';
+    $offset = 'mobile' === $device ? 'var(--fvs-min) * -2 / 27' : 'var(--fvs-min) / -9';
 
     $css  = '.fvs-bubble-wrapper{' . $side . ':' . $x . ';' . $other . ':auto;' . $anchor . ':' . $y . ';' . $vother . ':auto;';
     $css .= '--fvs-size:' . $size . ';--fvs-dir:' . ('right' === $side ? '1' : '-1') . ';';
+    $css .= '--fvs-w:calc(var(--fvs-size) * ' . $width . ');--fvs-h:calc(var(--fvs-size) * ' . $height . ');';
+    $css .= '--fvs-min:calc(var(--fvs-size) * ' . $minor . ');--fvs-radius:' . $radius . ';';
     $css .= '--fvs-close:max(24px,calc(' . $close . '));--fvs-close-offset:calc(' . $offset . ');}';
 
     // O X fica no canto superior do lado da borda da tela (espelhado quando a bolha está à direita).

@@ -2,7 +2,7 @@
 
 /**
  * Floating Video Stories - Configurações
- * Posição, tamanho e camada da bolha (desktop e mobile).
+ * Posição, tamanho, formato e camada da bolha (desktop e mobile).
  */
 
 if (!defined('ABSPATH')) {
@@ -28,6 +28,9 @@ function fvs_default_settings()
         'desktop_offset_y_unit' => '%h',
         'desktop_size'          => 90,
         'desktop_size_unit'     => 'px',
+        'desktop_shape'         => 'circle',
+        'desktop_ratio'         => '3:4',
+        'desktop_corners'       => 'soft',
         'mobile_side'           => 'left',
         'mobile_offset_x'       => 3,
         'mobile_offset_x_unit'  => '%',
@@ -36,6 +39,9 @@ function fvs_default_settings()
         'mobile_offset_y_unit'  => '%w',
         'mobile_size'           => 27,
         'mobile_size_unit'      => '%',
+        'mobile_shape'          => 'circle',
+        'mobile_ratio'          => '3:4',
+        'mobile_corners'        => 'soft',
         'breakpoint'            => 640,
         'z_index'               => 9999,
     );
@@ -58,10 +64,36 @@ function fvs_settings_schema()
     return array(
         'side'     => array('choices' => array('left', 'right')),
         'anchor'   => array('choices' => array('top', 'bottom')),
+        'shape'    => array('choices' => array('circle', 'vertical', 'horizontal')),
+        'ratio'    => array('choices' => array('3:4', '4:5', '9:16', '4:3', '5:4', '16:9')),
+        'corners'  => array('choices' => array('square', 'soft', 'bold')),
         'offset_x' => array('units' => array('px' => array(0, 2000), '%' => array(0, 50))),
         'offset_y' => array('units' => array('px' => array(0, 2000), '%h' => array(0, 90), '%w' => array(0, 90))),
         'size'     => array('units' => array('px' => array(40, 240), '%' => array(10, 50))),
     );
+}
+
+/**
+ * Proporções (largura:altura) de cada formato.
+ *
+ * @return array<string,string[]>
+ */
+function fvs_settings_ratios()
+{
+    return array(
+        'vertical'   => array('3:4', '4:5', '9:16'),
+        'horizontal' => array('4:3', '5:4', '16:9'),
+    );
+}
+
+/**
+ * Raio dos cantos como fração do lado menor da bolha.
+ *
+ * @return array<string,float>
+ */
+function fvs_corner_factors()
+{
+    return array('square' => 0.0, 'soft' => 0.12, 'bold' => 0.28);
 }
 
 /** Limites dos campos globais. */
@@ -121,6 +153,15 @@ function fvs_normalize_settings($input, &$changed = false)
                 $changed = true;
             }
             $out[$key] = $clamped;
+        }
+
+        // A proporção precisa combinar com o formato: senão usa a espelhada (3:4 ↔ 4:3).
+        $ratios = fvs_settings_ratios();
+        $shape  = $out[$device . '_shape'];
+        $ratio  = $out[$device . '_ratio'];
+        if (isset($ratios[$shape]) && !in_array($ratio, $ratios[$shape], true)) {
+            $out[$device . '_ratio'] = implode(':', array_reverse(explode(':', $ratio)));
+            $changed                 = $changed || isset($input[$device . '_ratio']);
         }
     }
 
@@ -253,6 +294,8 @@ function fvs_enqueue_settings_assets()
     wp_localize_script('fvs-settings', 'fvsSettings', array(
         'defaults'    => fvs_default_settings(),
         'limits'      => $limits,
+        'ratios'      => fvs_settings_ratios(),
+        'corners'     => fvs_corner_factors(),
         'mobileUntil' => __('Vale para telas de até %spx de largura.', 'floating-video-stories'),
     ));
 }
@@ -336,7 +379,7 @@ function fvs_render_settings_page()
     ?>
     <div class="wrap fvs-settings">
         <h1><?php esc_html_e('Floating Video Stories', 'floating-video-stories'); ?></h1>
-        <p class="fvs-intro"><?php esc_html_e('Escolha onde a bolha de vídeo aparece e o tamanho dela, separadamente no computador e no celular. Útil quando o site já tem outros botões flutuantes, como WhatsApp, carrinho ou chat.', 'floating-video-stories'); ?></p>
+        <p class="fvs-intro"><?php esc_html_e('Escolha onde a bolha de vídeo aparece, o formato e o tamanho dela, separadamente no computador e no celular. Útil quando o site já tem outros botões flutuantes, como WhatsApp, carrinho ou chat.', 'floating-video-stories'); ?></p>
 
         <form method="post" action="options.php">
             <?php settings_fields('fvs_settings_group'); ?>
@@ -394,12 +437,57 @@ function fvs_render_settings_page()
                         </div>
                         <p class="description"><?php esc_html_e('Dica: se o site tem botão de WhatsApp ou carrinho num canto, coloque a bolha do lado oposto.', 'floating-video-stories'); ?></p>
 
+                        <h3><?php esc_html_e('Formato', 'floating-video-stories'); ?></h3>
+                        <div class="fvs-row">
+                            <span class="fvs-label" id="fvs-<?php echo esc_attr($device); ?>-shape-label"><?php esc_html_e('Formato', 'floating-video-stories'); ?></span>
+                            <div class="fvs-choices" role="radiogroup" aria-labelledby="fvs-<?php echo esc_attr($device); ?>-shape-label">
+                                <?php
+                                fvs_render_radio_group($s, $device . '_shape', array(
+                                    'circle'     => '<span class="fvs-ico fvs-ico--circle" aria-hidden="true"></span>' . esc_html__('Circular', 'floating-video-stories'),
+                                    'vertical'   => '<span class="fvs-ico fvs-ico--vertical" aria-hidden="true"></span>' . esc_html__('Vertical', 'floating-video-stories'),
+                                    'horizontal' => '<span class="fvs-ico fvs-ico--horizontal" aria-hidden="true"></span>' . esc_html__('Horizontal', 'floating-video-stories'),
+                                ));
+                                ?>
+                            </div>
+                        </div>
+                        <div class="fvs-row" data-fvs-rect-only <?php echo 'circle' === $s[$device . '_shape'] ? 'hidden' : ''; ?>>
+                            <span class="fvs-label" id="fvs-<?php echo esc_attr($device); ?>-ratio-label"><?php esc_html_e('Proporção', 'floating-video-stories'); ?></span>
+                            <div class="fvs-choices" role="radiogroup" aria-labelledby="fvs-<?php echo esc_attr($device); ?>-ratio-label">
+                                <?php
+                                foreach (fvs_settings_ratios() as $ratio_shape => $ratio_list) {
+                                    foreach ($ratio_list as $ratio) {
+                                        printf(
+                                            '<label class="fvs-choice" data-fvs-shape="%1$s" %5$s><input type="radio" name="%2$s" value="%3$s" %4$s><span>%3$s</span></label>',
+                                            esc_attr($ratio_shape),
+                                            esc_attr(FVS_SETTINGS_OPTION . '[' . $device . '_ratio]'),
+                                            esc_attr($ratio),
+                                            checked($s[$device . '_ratio'], $ratio, false),
+                                            $ratio_shape === $s[$device . '_shape'] ? '' : 'hidden'
+                                        );
+                                    }
+                                }
+                                ?>
+                            </div>
+                        </div>
+                        <div class="fvs-row" data-fvs-rect-only <?php echo 'circle' === $s[$device . '_shape'] ? 'hidden' : ''; ?>>
+                            <span class="fvs-label" id="fvs-<?php echo esc_attr($device); ?>-corners-label"><?php esc_html_e('Cantos', 'floating-video-stories'); ?></span>
+                            <div class="fvs-choices" role="radiogroup" aria-labelledby="fvs-<?php echo esc_attr($device); ?>-corners-label">
+                                <?php
+                                fvs_render_radio_group($s, $device . '_corners', array(
+                                    'square' => '<span class="fvs-ico fvs-ico--square" aria-hidden="true"></span>' . esc_html__('Retos', 'floating-video-stories'),
+                                    'soft'   => '<span class="fvs-ico fvs-ico--soft" aria-hidden="true"></span>' . esc_html__('Suaves', 'floating-video-stories'),
+                                    'bold'   => '<span class="fvs-ico fvs-ico--bold" aria-hidden="true"></span>' . esc_html__('Expressivos', 'floating-video-stories'),
+                                ));
+                                ?>
+                            </div>
+                        </div>
+
                         <h3><?php esc_html_e('Tamanho', 'floating-video-stories'); ?></h3>
                         <div class="fvs-row">
-                            <label class="fvs-label" for="fvs-<?php echo esc_attr($device); ?>_size"><?php esc_html_e('Diâmetro', 'floating-video-stories'); ?></label>
+                            <label class="fvs-label" for="fvs-<?php echo esc_attr($device); ?>_size"><?php esc_html_e('Lado maior', 'floating-video-stories'); ?></label>
                             <?php fvs_render_number_with_unit($s, $device, 'size'); ?>
                         </div>
-                        <p class="description"><?php esc_html_e('Em % da largura da tela, a bolha acompanha o tamanho do aparelho.', 'floating-video-stories'); ?></p>
+                        <p class="description"><?php esc_html_e('No formato circular é o diâmetro; nos demais, a altura (vertical) ou a largura (horizontal). Em % da largura da tela, a bolha acompanha o tamanho do aparelho.', 'floating-video-stories'); ?></p>
                     </section>
                 <?php endforeach; ?>
             </div>

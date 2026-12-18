@@ -54,6 +54,30 @@
         }
     }
 
+    // Mostra só as proporções do formato escolhido; no circular esconde proporção e cantos.
+    function syncShapeFields(section, shape) {
+        Array.prototype.forEach.call(section.querySelectorAll('[data-fvs-rect-only]'), function (row) {
+            row.hidden = shape === 'circle';
+        });
+        Array.prototype.forEach.call(section.querySelectorAll('[data-fvs-shape]'), function (label) {
+            label.hidden = label.getAttribute('data-fvs-shape') !== shape;
+        });
+    }
+
+    // Ao trocar de formato, a proporção escolhida passa para a espelhada (3:4 ↔ 4:3) se não valer mais.
+    function fixRatio(device, shape) {
+        var list = cfg.ratios[shape];
+        var current = radioValue(device + '_ratio');
+        if (!list || list.indexOf(current) !== -1) {
+            return;
+        }
+        var mirrored = current.split(':').reverse().join(':');
+        var target = document.querySelector('[name="' + OPTION + '[' + device + '_ratio]"][value="' + mirrored + '"]');
+        if (target) {
+            target.checked = true;
+        }
+    }
+
     function updatePreview(section) {
         var device = section.getAttribute('data-fvs-device');
         var screenEl = section.querySelector('.fvs-screen');
@@ -71,7 +95,16 @@
         var x = toPreview(num(p + 'offset_x'), field(p + 'offset_x_unit').value, screen, device);
         var y = toPreview(num(p + 'offset_y'), field(p + 'offset_y_unit').value, screen, device);
 
-        bubble.style.width = bubble.style.height = size + 'px';
+        // Lado maior = tamanho; o menor segue a proporção (igual ao CSS gerado pelo PHP).
+        var shape = radioValue(p + 'shape');
+        var parts = shape === 'circle' ? [1, 1] : radioValue(p + 'ratio').split(':');
+        var rw = parseFloat(parts[0]);
+        var rh = parseFloat(parts[1]);
+        var minor = size * Math.min(rw, rh) / Math.max(rw, rh);
+        bubble.style.width = (rw >= rh ? size : minor) + 'px';
+        bubble.style.height = (rh >= rw ? size : minor) + 'px';
+        bubble.style.borderRadius = shape === 'circle' ? '50%' : minor * cfg.corners[radioValue(p + 'corners')] + 'px';
+        syncShapeFields(section, shape);
         bubble.style.left = side === 'left' ? x + 'px' : 'auto';
         bubble.style.right = side === 'right' ? x + 'px' : 'auto';
         bubble.style.top = anchor === 'top' ? y + 'px' : 'auto';
@@ -79,8 +112,8 @@
 
         // X com tamanho mínimo de 24px reais, convertido para a escala da prévia.
         var scale = screen.width / REF[device].width;
-        var closeSize = Math.max(24 * scale, size * REF[device].close);
-        var closeOffset = -size * REF[device].offset;
+        var closeSize = Math.max(24 * scale, minor * REF[device].close);
+        var closeOffset = -minor * REF[device].offset;
         close.style.width = close.style.height = closeSize + 'px';
         close.style.top = closeOffset + 'px';
         close.style.left = side === 'left' ? closeOffset + 'px' : 'auto';
@@ -128,6 +161,9 @@
         });
         section.addEventListener('change', function (e) {
             var target = e.target;
+            if (target.name === OPTION + '[' + section.getAttribute('data-fvs-device') + '_shape]') {
+                fixRatio(section.getAttribute('data-fvs-device'), target.value);
+            }
             if (target.hasAttribute('data-fvs-unit-for')) {
                 var input = target.parentNode.querySelector('input[type="number"]');
                 if (input) {
